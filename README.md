@@ -54,7 +54,7 @@ Add the library dependency directly to your `platformio.ini` environment configu
 
 ```ini
 lib_deps =
-    anuragpanda/ECGFilter @ ^1.0.0
+    anuragpanda/ECGFilter @ ^1.0.1
 ```
 
 ### Arduino IDE
@@ -69,51 +69,50 @@ To achieve accurate digital filtering, the analog frontend must be read at a hig
 
 ```cpp
 #include <Arduino.h>
-#include <ECGFilter.h>
+#include <EEGFilter.h>
 
-// Hardware Pin Configuration for AD8232
-const int PIN_ECG_OUT = A0;   // Analog Input from AD8232 OUT
-const int PIN_LO_PLUS = 10;   // Leads-Off Detection Right Arm (RA)
-const int PIN_LO_MINUS = 11;  // Leads-Off Detection Left Arm (LA)
+// Hardware Pin Configuration
+const int PIN_EEG_OUT = A0;   // Analog input reading the raw conditioned EEG waveform
 
-ECGFilter filter;
+// Instantiate the EEGFilter core engine instance
+EEGFilter filter;
 
-// 1,000,000 microseconds / 125 Hz = 8,000 microseconds per sample
-const unsigned long TIMESTEP_US = 8000; 
+// Fixed temporal constraint configuration:
+// 1,000,000 microseconds / 256 Hz sampling rate = 3,906.25 microseconds per sample step
+// We use 3906 microseconds to maintain alignment close to the target interval
+const unsigned long TIMESTEP_US = 3906; 
 unsigned long scheduledTime = 0;
 
 void setup() {
+    // Open high-speed serial pipeline for stable telemetry visualization
     Serial.begin(115200);
+    while (!Serial) {
+        ; // Pause execution until hardware serial stream synchronizes
+    }
     
-    pinMode(PIN_LO_PLUS, INPUT);
-    pinMode(PIN_LO_MINUS, INPUT);
-    
-    // Initialize filter internal coefficient profiles
+    // Initialize filter internal delay registers and state structures
     filter.begin();
+    
+    // Seed initial clock tracking variable
     scheduledTime = micros();
 }
 
 void loop() {
-    // Precise real-time deterministic clock execution
-    if (micros() >= scheduledTime) {
+    // Strict, jitter-free real-time execution checker via rollover-safe subtraction
+    if (micros() - scheduledTime >= TIMESTEP_US) {
+        // Increment next step checkpoint execution marker dynamically
         scheduledTime += TIMESTEP_US;
 
-        // Check if ECG electrodes are properly attached to the body
-        if ((digitalRead(PIN_LO_PLUS) == 1) || (digitalRead(PIN_LO_MINUS) == 1)) {
-            // Signal a flatline zero sequence when leads are disconnected
-            Serial.println("0.00"); 
-        } else {
-            // Sample raw instantaneous ADC voltage channel
-            int rawADC = analogRead(PIN_ECG_OUT);
-            
-            // Execute the 4th-order cascaded DSP step
-            float cleanECG = filter.step((float)rawADC);
-            
-            // Output formatted streams to the PlatformIO/Arduino Serial Plotter
-            Serial.print(rawADC);
-            Serial.print(" ");
-            Serial.println(cleanECG);
-        }
+        // Sample the raw instantaneous ADC voltage channel
+        int rawADC = analogRead(PIN_EEG_OUT);
+        
+        // Execute the 4th-order biquad DSP progression step (0.5 Hz - 29.5 Hz)
+        float cleanEEG = filter.step(static_cast<float>(rawADC));
+        
+        // Output space-delimited trace logs directly optimized for Telemetry/Serial Plotters
+        Serial.print(rawADC);
+        Serial.print(" ");
+        Serial.println(cleanEEG);
     }
 }
 ```
