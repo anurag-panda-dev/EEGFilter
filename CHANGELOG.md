@@ -1,6 +1,12 @@
 # CHANGELOG EEGFilter
 
+# Release v1.0.1
 
+## Changes
+Chnages in quick start manual; easy integration process
+
+
+---
 # Release v1.0.0
 
 ## What's New
