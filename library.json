@@ -1,6 +1,6 @@
 {
   "name": "EEGFilter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "High-performance, hardware-portable 4th-order Butterworth IIR bandpass filter library engineered specifically for real-time EEG biopotential conditioning [0.5Hz - 29.5Hz] at 256Hz sampling rate.",
   "keywords": "dsp, biopotential, eeg, filter, iir, butterworth, biquad, signal-processing",
   "repository": {
